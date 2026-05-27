@@ -1,0 +1,32 @@
+---
+description: 禁止越界修改——只改用户点名的范围，不顺手改相邻逻辑
+alwaysApply: true
+---
+
+# 修改范围纪律（禁止自由发挥）
+
+用户只问/只点某一处时，**只改那一处及其直接依赖**；不要「顺便」改同文件或其它文件里用户没提到的逻辑。
+
+## 必须遵守
+
+1. **严格按字面范围改**：用户指定文件、函数、行段时，不扩大 refactor 面。
+2. **不替用户做决定**：未要求时，不加 Toast、兜底、新 composable、改事件处理、改 import、删用户调试代码。
+3. **能力已实现 ≠ 要改调用方**：例如在 Lit 组件内已实现视图切换，**不要**擅自改 Vue 里 `onXxx` 去加 `handled`、ElMessage、`switchView` 兜底，除非用户明确要求改该函数。
+4. **两种做法都可行时**：若用户只问「能不能这样写」，先回答；**不要**未经同意就改另一种写法的调用方代码。
+5. **最小 diff**：能 5 行解决的不写 50 行；不「顺便」整理、重命名、统一风格未点名的文件。
+
+## 本仓库反例（勿重复）
+
+用户问：`lit-switch-view-component` 里如何拿 qspace / 能否 `:qspace` 传参。
+
+| ❌ 越界 | ✅ 应做 |
+|--------|--------|
+| 改 `Home.vue` 的 `onViewSwitch`，加 `handled`、ElMessage、composable 兜底 | 只改组件 + 必要的 `qspace` 属性；`onViewSwitch` 保持用户原有 `console.log` |
+| 注释掉用户的 `useQspaceScene` 并写 `const contextId = qspace` | 不碰未点名的 script 逻辑 |
+| 用户只要 bridge 注入，却改 `useQspaceViewSwitch` | 用户说「不需要动」则不动 |
+| 用户问「`:qspace` 怎么传」，却在 `_emitViewClick` 里加 `switchQspaceView` / `handled`、bridge 双路径 | 只加 `qspace` 属性（及类型）；点击逻辑由用户自己写 |
+| 用户问「在这里调用切换业务」，就擅自改 `payload` 结构（加 `handled`）并改宿主 `onViewSwitch` | 只改用户点名的函数体；事件结构、Vue 监听保持原样 |
+
+## 若确需扩大范围
+
+先说明**为什么要动另一处**（例如不修会编译失败），再改；或改完后明确列出「超出请求范围的改动」，便于用户回滚。

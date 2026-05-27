@@ -1,0 +1,225 @@
+---
+description: 项目代码风格约定（ESLint 无法配置的部分）
+globs: **/*.ts,**/*.js,**/*.vue
+alwaysApply: true
+---
+
+# 代码风格规范
+
+本项目大部分代码风格由 ESLint 强制（见 `eslint.config.js`），AI 写代码时直接信任 ESLint 即可。
+
+**本文件只收录 ESLint 表达不了 / 表达不精准的约定**，AI 主动遵守。
+
+## 一、对象字面量 / interface / type 体内首尾空行
+
+ESLint `padded-blocks: 'always'` 只覆盖**代码块**（class、function、if/for/while…），**不覆盖对象字面量、interface 体、type 字面量**——这些需要手工保持首尾空行。
+
+```ts
+// ❌ BAD
+const config = {
+  foo: 1,
+  bar: 2,
+};
+
+interface User {
+  id: number;
+  name: string;
+}
+
+type Point = {
+  x: number;
+  y: number;
+};
+
+// ✅ GOOD
+const config = {
+
+  foo: 1,
+  bar: 2,
+
+};
+
+interface User {
+
+  id: number;
+  name: string;
+
+}
+
+type Point = {
+
+  x: number;
+  y: number;
+
+};
+```
+
+## 二、日志语句后必须空行
+
+任何**日志/打点调用**之后，如果紧接其它代码，**必须留一行空行**——视觉上把"调试/打点"和"业务代码"区隔开。该规则 ESLint 的 `padding-line-between-statements` 无法精确表达（无法匹配"任意 `xxx.log/debug/...` 形式的调用"）。
+
+```ts
+// ❌ BAD
+function handle(input: string) {
+
+  logger.debug('handle input:', input);
+  const result = process(input);
+
+  return result;
+
+}
+
+// ✅ GOOD
+function handle(input: string) {
+
+  logger.debug('handle input:', input);
+
+  const result = process(input);
+
+  return result;
+
+}
+```
+
+适用对象：
+
+- 原生 `console.*`（`log` / `warn` / `error` / `debug` / `info`）
+- 任何形如 `xxx.log(...)` / `xxx.debug(...)` / `xxx.warn(...)` / `xxx.error(...)` / `xxx.info(...)` 的日志包装调用
+
+## 三、字段注释优先用 JSDoc
+
+interface / 对象字面量字段的注释，**优先用 `/** ... */` 而不是 `//`**——只有 JSDoc 能在 IDE hover 时显示。
+
+```ts
+// ❌ BAD
+interface User {
+
+  // 用户唯一标识
+  id: number;
+
+}
+
+// ✅ GOOD
+interface User {
+
+  /** 用户唯一标识 */
+  id: number;
+
+}
+```
+
+复杂字段用多行 JSDoc + `@default`：
+
+```ts
+/**
+ * 是否启用某项能力
+ *
+ * - 影响 X 行为
+ * - 影响 Y 行为
+ *
+ * @default false
+ */
+enabled: boolean;
+```
+
+## 四、空行：有规范处才加，禁止「行行空行」
+
+写码前对照同目录已有文件（Lit 组件看 `lit-button.ts`）。**`padded-blocks` 不等于每一行代码之间都空一行。**
+
+### 应有空行
+
+- 函数 / 方法体：`{` 后首行、`}` 前末行各空一行（见 `lit-button.ts` 的 `_onClick`、`render`）
+- 对象字面量 / `payload` 体：首尾各空一行（见 `emitHostEvent` 的 `detail`）
+- 类成员之间：**一行**分隔（属性与 `static styles`、方法与 `render` 之间）
+- `console.*` 等日志后若还有业务代码：**一行**（见第二节）
+
+### 禁止（本仓库 AI 曾犯）
+
+```ts
+// ❌ BAD：每个 import、每条语句、CSS 每条属性之间都空行
+import { LitElement } from 'lit'
+
+import { property } from 'lit/decorators.js'
+
+// ❌ BAD：相邻方法之间两行及以上空行
+  }
+
+
+
+
+  render() {
+
+// ❌ BAD：在已有空行的块里再叠空行（「有空行就不要再添加空行」）
+```
+
+```ts
+// ✅ GOOD：与 lit-button.ts 一致
+import { LitElement, css, html } from 'lit'
+import { property } from 'lit/decorators.js'
+
+  private _onClick = () => {
+
+    emitHostEvent(this, 'evt', {
+
+      originalEvent: e,
+      payload: { view },
+
+    })
+
+  }
+
+  render() {
+
+    return html`...`
+
+  }
+```
+
+### 自检
+
+改 `.ts` / `.js` 后：若空行数量明显多于 `lit-compoent/src/components/base/lit-button.ts` 同级结构，先删多余空行再提交。
+
+## 五、`addEventListener` / `removeEventListener` 上下必须空行
+
+凡 **`addEventListener`**、**`removeEventListener`**（含可选链写法，如 `qspace?.core?.addEventListener`）：
+
+- **上一行**与监听注册/注销语句之间：**必须**留一行空行（除非上一行已是块内首行且 `{` 后已有空行，则监听语句前仍须与上一条业务语句空一行）
+- **下一行**与后续语句之间：**必须**留一行空行（除非下一行已是 `}` 且 `}` 前规范要求空行，则监听语句后仍须与 `}` 空一行）
+
+与 `console.*` 日志规则类似：把「事件绑定/解绑」与前后业务代码在视觉上隔开。ESLint 无法按 API 名称精确匹配。
+
+```ts
+// ❌ BAD
+onMounted(() => {
+  attachRendererStage(el)
+  startScene()
+  qspaceInstance.core?.addEventListener('loaded', onCoreLoaded)
+})
+
+// ✅ GOOD
+onMounted(() => {
+
+  attachRendererStage(el)
+  startScene()
+
+  qspaceInstance.core?.addEventListener('loaded', onCoreLoaded)
+
+})
+
+// ❌ BAD
+onBeforeUnmount(() => {
+  qspaceInstance.core?.removeEventListener('loaded', onCoreLoaded)
+  detachRendererStage()
+})
+
+// ✅ GOOD
+onBeforeUnmount(() => {
+
+  qspaceInstance.core?.removeEventListener('loaded', onCoreLoaded)
+
+  detachRendererStage()
+
+})
+```
+
+适用：`window` / `document` / `qspace.core` / `microApp` 等任意对象上的监听注册与注销。

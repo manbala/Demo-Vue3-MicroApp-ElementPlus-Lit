@@ -1,0 +1,54 @@
+---
+description: Vue 单文件组件（.vue）块顺序约定
+globs: **/*.vue
+alwaysApply: false
+---
+
+# Vue SFC 块顺序
+
+编辑或新建 `.vue` 文件时，**`<script>` 放在 `<template>` 下面**（不是官方默认顺序，为本项目统一风格）。
+
+## 标准顺序
+
+1. `<template>`（必须时放最前）
+2. `<script>` / `<script setup>` / `<script setup lang="ts">`
+3. `<style scoped>`（若有）
+4. 额外的 `<style>`（若无 scoped，放最后）
+
+## 示例
+
+```vue
+<!-- ✅ GOOD -->
+<template>
+  <div class="page">{{ title }}</div>
+</template>
+
+<script setup lang="ts">
+import { ref } from 'vue'
+
+const title = ref('demo')
+</script>
+
+<style scoped>
+.page {
+  padding: 1rem;
+}
+</style>
+```
+
+```vue
+<!-- ❌ BAD：script 在 template 之前 -->
+<script setup lang="ts">
+import { ref } from 'vue'
+</script>
+
+<template>
+  <div />
+</template>
+```
+
+## 说明
+
+- 新建、重构、整文件改写时一律按此顺序排列。
+- 仅调整顺序时不要改动业务逻辑；块与块之间保留一个空行。
+- `<script>` 与 `<style>` 之间、多个 `<style>` 之间同样各空一行。

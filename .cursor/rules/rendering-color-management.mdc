@@ -1,0 +1,93 @@
+---
+description: Three.js r178 颜色管理与渲染管线约定（与 r130 LinearEncoding 观感对齐）
+globs: src/**/*.ts,src/**/*.js
+alwaysApply: false
+---
+
+# 渲染管线 / 颜色管理约定
+
+本项目从 Three.js r130 升级至 r178，**整体保持 r130 LinearEncoding 直出观感**，避免业务方美术资产重新校准。修改渲染相关代码时必须遵守以下约定。
+
+## 一、当前渲染管线状态
+
+```
+renderer.outputColorSpace = LinearSRGBColorSpace
+renderer.toneMapping      = NoToneMapping
+EffectComposer 链路:
+  RenderPass → [可选 OutlinePass / SSAOPass] → 自动 blit 到屏幕
+  ⚠️ 默认不加 OutputPass
+```
+
+## 二、纹理 colorSpace 约定
+
+| 场景 | 必须设置 |
+|---|---|
+| `CubeTextureLoader` / `TextureLoader` 加载结果 | **`LinearSRGBColorSpace`**（关闭 r155+ 自动 sRGB 标记） |
+| `WebGLCubeRenderTarget.texture` | **`LinearSRGBColorSpace`**（防止 WebGLPrograms 写回 'srgb'） |
+| 自定义 `new Texture()` / `new CubeTexture()` | **`LinearSRGBColorSpace`** |
+| 法线 / 粗糙度 / 金属度 / AO 等数据贴图 | `NoColorSpace` |
+
+### 反模式
+
+```ts
+// ❌ BAD: r155+ TextureLoader 默认会写 'srgb'，不显式覆盖会导致 sphere 自动注入 sRGB→Linear 解码
+new TextureLoader().load(url, (texture) => {
+
+  success(texture);
+
+});
+
+// ✅ GOOD
+new TextureLoader().load(url, (texture) => {
+
+  texture.colorSpace = LinearSRGBColorSpace;
+  success(texture);
+
+});
+```
+
+## 三、Shader 注意事项
+
+自定义 `ShaderMaterial` **不会**按 `texture.colorSpace` 自动注入解码。在当前 LinearEncoding 直出链路下：
+
+- ❌ **不要**在 fragment shader 里手动做 `sRGBToLinear`
+- ✅ jpg 字节按位透传到帧缓冲，由显示器 ^2.2 解码 = 显示原图
+
+```glsl
+// ❌ BAD（除非全面切到 sRGB 输出）
+gl_FragColor = vec4(sRGBToLinear(texColor.rgb), texColor.a * alpha);
+
+// ✅ GOOD
+gl_FragColor = vec4(texColor.rgb, texColor.a * alpha);
+```
+
+## 四、OutputPass 调用规则
+
+`addOutputPass()` 在以下任一情况才**需要调用**：
+
+1. `renderer.outputColorSpace = SRGBColorSpace`（需要末端 Linear→sRGB 编码）
+2. `renderer.toneMapping !== NoToneMapping`（需要末端应用 tone mapping）
+3. 链路中加了 OutlinePass / SSAOPass / Bloom 且走 sRGB 输出
+
+当前默认配置（`LinearSRGBColorSpace + NoToneMapping`）下**不要调用**——OutputPass 会变成空跑（多一次全屏 blit 但无任何效果）。
+
+## 五、想全面切到 sRGB（新颜色管理）需要的改动
+
+不要单独改一处。改的话需要**整套同步**，否则画面会偏暗或发白：
+
+1. `renderer.outputColorSpace = SRGBColorSpace`
+2. `renderer.toneMapping = NoToneMapping`（或 ACES/AgX 等）
+3. 颜色贴图 `texture.colorSpace = SRGBColorSpace`
+4. cubeRT 中间产物保持 `LinearSRGBColorSpace`
+5. shader 加回 `sRGBToLinear` 解码（与 SRGBColorSpace 贴图一致）
+6. `addOutputPass()` 启用
+
+任何改动如果只动其中 1~2 项，请明确告知用户"这会破坏当前色调一致性"。
+
+## 六、版本兼容
+
+项目同时维护 `4.2.0` / `5.0.0` / `5.2.0` 多个版本：
+
+- `4.2.0` (r130 时代): 保持 LinearEncoding 默认行为
+- `5.0.0` (过渡): 颜色管理可配置
+- `5.2.0` (r178): 默认对齐 r130 观感（本规则适用）
