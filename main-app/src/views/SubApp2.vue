@@ -4,7 +4,7 @@
       <div class="card-header">
         <span>嵌入子应用</span>
         <el-text type="info" size="small">
-          <code>sub-app-vue2</code> · {{ SUB_VUE2_URL }}
+          <code>sub-app-react</code> · {{ SUB_APP_2_URL }}
         </el-text>
       </div>
     </template>
@@ -21,10 +21,10 @@
     <micro-app
       iframe
       v-if="showMicro"
-      :name="APP_NAME"
+      :name="MICRO_APP_NAME"
       disable-scopecss
-      :url="SUB_VUE2_URL"
-      baseroute="/vue2"
+      :url="SUB_APP_2_URL"
+      baseroute="/sub-app-2"
       :data="microData"
       @beforemount="onBeforemount"
       @mounted="onMicroMounted"
@@ -37,11 +37,11 @@
 
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
-import { SUB_VUE2_URL } from '@/config/subApps'
+import { SUB_APP_2_URL } from '@/config/subApps'
 import { useMicroAppLifecycle } from '@/composables/useMicroAppLifecycle'
 
-const APP_NAME = 'sub-app-vue2'
-const { onBeforemount, onMounted: onMicroMounted, onUnmount } = useMicroAppLifecycle(APP_NAME)
+const MICRO_APP_NAME = 'sub-app-2'
+const { onBeforemount, onMounted: onMicroMounted, onUnmount } = useMicroAppLifecycle(MICRO_APP_NAME)
 
 /** 等父页面挂载后再渲染 micro-app，避免 createTreeWalker 竞态 */
 const showMicro = ref(false)
@@ -54,7 +54,7 @@ onMounted(() => {
 const microData = ref({
 
   from: 'main-app',
-  message: '你好，Vue 子应用 B！',
+  message: '你好，React 子应用 B！',
   time: new Date().toLocaleString(),
 
 })
@@ -63,14 +63,14 @@ const loadError = ref('')
 
 function onDataChange(e: CustomEvent) {
 
-  console.log('[主应用] 收到 Vue 子应用 B 数据:', e.detail.data)
+  console.log('[主应用] 收到 React 子应用 B 数据:', e.detail.data)
 
 }
 
 function onError() {
 
   loadError.value =
-    '子应用无法连接。请分别在 sub-app-vue、sub-app-vue2 目录执行 npm run dev（端口 3001/3002），不要只运行 main-app。'
+    '子应用无法连接。请分别在 sub-app-vue、sub-app-react 目录执行 npm run dev（端口 3001/3002），不要只运行 main-app。'
 
 }
 </script>

@@ -63,6 +63,8 @@ export class LitSwitchViewComponent extends LitElement {
       flex-wrap: wrap;
       gap: 0.75rem;
       align-items: center;
+      padding: 10px;
+      background: rgba(255, 0, 255, 0.3);
     }
   `
 
@@ -93,12 +95,6 @@ export class LitSwitchViewComponent extends LitElement {
 
   private _onViewClick = (view: LitViewMode) => (e: Event) => {
 
-    if (this.activeView === view) {
-
-      return
-
-    }
-
     this.dispatchEvent(new CustomEvent('lit-switch-view-click', {
       bubbles: true,
       composed: true,
@@ -107,6 +103,18 @@ export class LitSwitchViewComponent extends LitElement {
         originalEvent: e,
       },
     }))
+
+    if (!this.qspace) {
+
+      return;
+
+    }
+
+    if (this.activeView === view) {
+
+      return
+
+    }
 
     if (view === LitViewMode.Panorama) {
 

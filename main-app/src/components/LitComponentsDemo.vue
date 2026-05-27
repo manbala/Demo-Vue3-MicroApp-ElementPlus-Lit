@@ -33,6 +33,7 @@
 </template>
 
 <script setup lang="ts">
+
 import { ElMessage } from 'element-plus'
 
 function onClick() {
@@ -52,6 +53,7 @@ function onViewSwitch(e: CustomEvent<{ view?: string }>) {
   ElMessage.success(`切换视图 · ${e.detail?.view ?? '-'}`)
 
 }
+
 </script>
 
 <style scoped>

@@ -8,7 +8,7 @@
   },
   "dependencies": {
     "@element-plus/icons-vue": "^2.3.2",
-    "@qverse/lit-components": "file:../lit-compoent",
+    "@qverse/lit-components": "file:../qverse-lit-components",
     "core-js": "^3.39.0",
     "element-plus": "^2.14.0",
     "lit": "^3.3.3",

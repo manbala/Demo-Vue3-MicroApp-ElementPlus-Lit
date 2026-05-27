@@ -8,7 +8,7 @@
         <el-tag size="small">__MICRO_APP_BASE_ROUTE__</el-tag>
       </el-descriptions-item>
       <el-descriptions-item label="嵌入主应用时">
-        <el-tag type="success" size="small">/vue</el-tag>
+        <el-tag type="success" size="small">/sub-app-1</el-tag>
       </el-descriptions-item>
       <el-descriptions-item label="组件库">
         Element Plus、@qverse/lit-components

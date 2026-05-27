@@ -6,13 +6,13 @@ declare module '*.vue' {
   export default component
 }
 
-declare const __SUB_VUE_URL__: string | undefined
-declare const __SUB_VUE2_URL__: string | undefined
+declare const __SUB_APP_1_URL__: string | undefined
+declare const __SUB_APP_2_URL__: string | undefined
 
 interface ImportMetaEnv {
   readonly VITE_PORT: string
-  readonly VITE_SUB_VUE_URL: string
-  readonly VITE_SUB_VUE2_URL: string
+  readonly VITE_SUB_APP_1_URL: string
+  readonly VITE_SUB_APP_2_URL: string
 }
 
 interface ImportMeta {

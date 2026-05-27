@@ -17,8 +17,8 @@
         class="header-menu"
       >
         <el-menu-item index="/">首页</el-menu-item>
-        <el-menu-item index="/vue/">Vue 子应用 A</el-menu-item>
-        <el-menu-item index="/vue2/">Vue 子应用 B</el-menu-item>
+        <el-menu-item index="/sub-app-1/">Vue 子应用 A</el-menu-item>
+        <el-menu-item index="/sub-app-2/">React 子应用 B</el-menu-item>
       </el-menu>
     </el-header>
     <el-main class="main">
@@ -36,8 +36,8 @@ const route = useRoute()
 
 const activeMenu = computed(() => {
   const path = route.path
-  if (path.startsWith('/vue2')) return '/vue2/'
-  if (path.startsWith('/vue')) return '/vue/'
+  if (path.startsWith('/sub-app-2')) return '/sub-app-2/'
+  if (path.startsWith('/sub-app-1')) return '/sub-app-1/'
   return '/'
 })
 </script>

@@ -68,6 +68,8 @@ function onCoreLoaded() {
 
   qspaceInstance.dollhouseCamera.enableZoomControl()
 
+  qspaceInstance.floorplanCamera.enablePanControl()
+
   syncSwitchViewAfterLoad()
 
 }

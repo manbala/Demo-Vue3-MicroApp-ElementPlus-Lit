@@ -1,6 +1,6 @@
 # micro-app 微前端示例
 
-基于 [@micro-zoe/micro-app](https://github.com/jd-opensource/micro-app) 的示例仓库：**四个独立项目目录**，无根级 `package.json`。主应用作为基座嵌入两个 Vue 子应用，跨应用复用 Lit 公共组件库与 Element Plus。
+基于 [@micro-zoe/micro-app](https://github.com/jd-opensource/micro-app) 的示例仓库：**四个独立项目目录**，无根级 `package.json`。主应用（Vue）作为基座嵌入 **子应用 A（Vue）** 与 **子应用 B（React）**，跨应用复用 Lit 公共组件库；主应用与子应用 A 使用 Element Plus，子应用 B 使用 MUI。
 
 更完整的排错与历史问题见 [注意事项.md](./注意事项.md)。
 
@@ -12,23 +12,23 @@
 |------|-------------|--------|----------|------|
 | `main-app/` | 主应用（基座） | Vue 3 + Vite + TypeScript | 3000 | 导航、嵌入子应用、Lit 组件演示 |
 | `sub-app-vue/` | 子应用 A | Vue 3 + vue-cli (webpack) | 3001 | **Qspace 3D 场景** + Lit 切换视图等业务演示 |
-| `sub-app-vue2/` | 子应用 B | Vue 3 + vue-cli (webpack) | 3002 | 轻量子应用，主要演示 Lit / 通信（无 3D 场景） |
-| `lit-compoent/` | `@qverse/lit-components` | Lit 3 + Vite lib | — | 公共 Web Component，被三个应用 `file:` 引用 |
+| `sub-app-react/` | 子应用 B | React 19 + Vite + MUI | 3002 | 轻量子应用，主要演示 Lit / 通信（无 3D 场景） |
+| `qverse-lit-components/` | `@qverse/lit-components` | Lit 3 + Vite lib | — | 公共 Web Component，被三个应用 `file:` 引用 |
 
-> **命名说明**：`sub-app-vue2` 表示「第二个 Vue 子应用」，运行时同为 **Vue 3**，并非 Vue 2 项目。
+> **命名说明**：主应用嵌入路由为 `/sub-app-1/*`、`/sub-app-2/*`；物理目录仍为 `sub-app-vue`、`sub-app-react`。
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
 │  main-app (3000)                                            │
 │  micro-app · Element Plus · @qverse/lit-components          │
 │  ┌─────────────────────┐  ┌─────────────────────┐           │
-│  │ /vue/*  iframe      │  │ /vue2/*  iframe     │           │
-│  │ sub-app-vue (3001)  │  │ sub-app-vue2 (3002) │           │
-│  │ Qspace + Lit 场景   │  │ Lit 按钮演示        │           │
+│  │ /sub-app-1/* iframe │  │ /sub-app-2/* iframe │           │
+│  │ sub-app-vue (3001)  │  │ sub-app-react (3002)│           │
+│  │ Qspace + Lit 场景   │  │ React + MUI + Lit   │           │
 │  └─────────────────────┘  └─────────────────────┘           │
 └─────────────────────────────────────────────────────────────┘
          ▲                              ▲
-         └──────── lit-compoent (npm 本地包) ────────┘
+         └──── qverse-lit-components (npm 本地包) ───┘
 ```
 
 各目录各自 `package.json`，**在对应目录内**执行 `npm install`、`npm run dev`、`npm run build`。
@@ -44,7 +44,7 @@
 | 框架 | Vue 3.5、Vue Router 4、Vite 6、TypeScript |
 | 微前端 | `@micro-zoe/micro-app`，`microApp.start()` 于 `src/main.ts` |
 | UI | Element Plus、`@element-plus/icons-vue` |
-| 公共组件 | `@qverse/lit-components`（本地 `file:../lit-compoent`） |
+| 公共组件 | `@qverse/lit-components`（本地 `file:../qverse-lit-components`） |
 | 全局脚本 | `index.html` 引入 `THREE.js`、`qspace` UMD（与子应用同源能力，主站首页不跑场景） |
 
 **路由**
@@ -52,15 +52,15 @@
 | 路径 | 页面 |
 |------|------|
 | `/` | 首页 + `LitComponentsDemo`（基础/通用 Lit 组件演示） |
-| `/vue/*` | 嵌入子应用 A（`SubVue.vue`，`micro-app` + **iframe**） |
-| `/vue2/*` | 嵌入子应用 B（`SubVue2.vue`） |
+| `/sub-app-1/*` | 嵌入子应用 A（`SubApp1.vue`，`micro-app` + **iframe**） |
+| `/sub-app-2/*` | 嵌入子应用 B（`SubApp2.vue`，**iframe** 加载 React 子应用） |
 
-**子应用地址**：`src/config/subApps.ts`（dev 时由 `vite.config.ts` 注入 `__SUB_VUE_URL__` / `__SUB_VUE2_URL__`，支持端口被占用时自动换端口）。
+**子应用地址**：`src/config/subApps.ts`（`SUB_APP_1_URL` / `SUB_APP_2_URL`；dev 时由 `vite.config.ts` 注入，支持端口被占用时自动换端口）。
 
 **要点**
 
 - Vue 模板将 `micro-app`、`lit-*` 标为自定义元素（`vite.config.ts`）。
-- 开发模式可将 `@qverse/lit-components` alias 到 `lit-compoent/src`，改 Lit 后硬刷新即可（见 `lit-compoent/README.md`）。
+- 开发模式可将 `@qverse/lit-components` alias 到 `qverse-lit-components/src`，改 Lit 后硬刷新即可（见 `qverse-lit-components/README.md`）。
 - `App.vue` 根节点拦截 **mousemove / wheel** 冒泡（`utils/block-mousemove-bubble.ts`），避免干扰页面级 qspace 指针逻辑；子应用 iframe 内由子应用自行处理。
 
 **常用命令**
@@ -82,7 +82,7 @@ npm run preview
 | 项 | 内容 |
 |----|------|
 | 框架 | Vue 3.5、Vue Router 4、vue-cli 5 / webpack |
-| 嵌入 | `baseroute="/vue"`；`public-path.js` 适配 `__MICRO_APP_PUBLIC_PATH__` |
+| 嵌入 | `baseroute="/sub-app-1"`；`public-path.js` 适配 `__MICRO_APP_PUBLIC_PATH__` |
 | 全局脚本 | `public/index.html`：`THREE.js`、`qspace` UMD（`public/lib/`） |
 | 沙箱 | 主应用以 **iframe** 模式加载，子应用内 `window.qspace` 与主应用隔离，须 `:qspace` 显式注入 |
 
@@ -120,36 +120,67 @@ npm run dev      # 默认 http://localhost:3001，CORS 已开
 npm run build
 ```
 
-修改 `lit-compoent` 后须先 `cd lit-compoent && npm run build`，子应用读的是 **dist**。
+修改 `qverse-lit-components` 后须先 `cd qverse-lit-components && npm run build`，子应用 A / B 读的是 **dist**（主应用 dev 可 alias 到 `src`）。
 
 ---
 
-## 三、sub-app-vue2（子应用 B）
+## 三、sub-app-react（子应用 B）
 
-**定位**：第二个 Vue 子应用，结构更简单，用于对比嵌入与 Lit 使用，**不包含 Qspace 场景**。
+**定位**：**React** 子应用（由原 vue-cli 子应用改造），用于对比「Vue 子应用 A vs React 子应用 B」的嵌入方式、数据通信，以及 **Lit Web Component 在 React 中的使用**；**不包含 Qspace 场景**。
 
 | 项 | 内容 |
 |----|------|
-| 框架 | Vue 3.5、Vue Router 4、vue-cli 5 |
-| 嵌入 | `baseroute="/vue2"` |
-| UI | Element Plus + `@qverse/lit-components`（`lit-button` 等） |
+| 框架 | React 19、React Router 7、Vite 6、TypeScript |
+| 嵌入 | `micro-app` **iframe**；`baseroute="/sub-app-2"`；`name="sub-app-2"` |
+| UI | **MUI（@mui/material）**；提示用 `Snackbar` + `Alert`（`hooks/useSnackbar.tsx`，对标主应用 `ElMessage`） |
+| 公共组件 | `@qverse/lit-components`（`main.tsx` 启动前 `import` 注册；首页 **基础 / 通用** 与 A 文案一致） |
+| publicPath | `src/public-path.ts`（Vite 环境勿直接写 `__webpack_public_path__`，见文件内说明） |
 
-**路由**：首页 / 关于（与 A 类似的信息展示）。
+**路由**
 
-**与 A 的差异**：无 `THREE`/`qspace`、无 `renderer-stage`、无 `useQspaceScene` / `useSwitchView`；适合验证 micro-app 通信、样式、Lit 在 webpack 子应用中的集成。
+| 路径 | 页面 |
+|------|------|
+| `/` | `pages/Home.tsx`：`lit-button`、`lit-switch-view-component` 演示 |
+| `/about` | `pages/About.tsx` |
+
+**首页 Lit 与交互（对齐子应用 A 分区）**
+
+- **基础组件**：`lit-button`（success「子应用 B」+ default「Lit Web Component」）；点击触发 `lit-click`，Snackbar 显示 `variant`。
+- **通用组件**：`lit-switch-view-component`（`buttons-enabled`、`active-view="panorama"`）；无 `:qspace` 时仅 UI + 事件，切换成功用 Snackbar 提示（与子应用 A 未接场景前类似）。
+
+**与 A 的差异**
+
+| 子应用 A | 子应用 B |
+|----------|----------|
+| Vue 3 + vue-cli (webpack) | React 19 + Vite |
+| Element Plus | MUI |
+| Qspace 场景 + `:qspace` 真切换 | 无 3D，Lit 切换仅事件演示 |
+| `public-path.js`（webpack） | `public-path.ts`（Vite） |
+
+**主要目录**
+
+```
+sub-app-react/src/
+├── hooks/       useMicroAppCleanup、useSnackbar
+├── pages/       Home、About
+├── App.tsx      导航、主应用数据面板
+└── main.tsx     ThemeProvider、BrowserRouter(basename)、注册 Lit
+```
 
 **常用命令**
 
 ```bash
-cd sub-app-vue2
+cd sub-app-react
 npm install
-npm run dev      # 默认 http://localhost:3002
+npm run dev      # 默认 http://localhost:3002，Vite ready 后即可访问
 npm run build
 ```
 
+修改 `qverse-lit-components` 后须 `npm run build`（或 `npm run dev` watch），再刷新子应用页面。
+
 ---
 
-## 四、lit-compoent（@qverse/lit-components）
+## 四、qverse-lit-components（@qverse/lit-components）
 
 **定位**：跨主应用与子应用复用的 **Lit Web Component** 库，按「基础 / 通用」分层。
 
@@ -173,12 +204,12 @@ npm run build
 - `@qverse/lit-components/common` — 仅通用
 - `@qverse/lit-components/theme.css` — 可选全站 `--el-*`
 
-详细用法见 [lit-compoent/README.md](./lit-compoent/README.md)、[lit-compoent/theme/README.md](./lit-compoent/theme/README.md)。
+详细用法见 [qverse-lit-components/README.md](./qverse-lit-components/README.md)、[qverse-lit-components/theme/README.md](./qverse-lit-components/theme/README.md)。
 
 **常用命令**
 
 ```bash
-cd lit-compoent
+cd qverse-lit-components
 npm install
 npm run build    # 必须先 build，其它应用才能正确引用
 npm run dev      # watch 构建
@@ -188,15 +219,15 @@ npm run dev      # watch 构建
 
 ## 依赖安装顺序
 
-应用通过 `"@qverse/lit-components": "file:../lit-compoent"` 引用本地包，**必须先**在 `lit-compoent` 里 `npm install` 并 `npm run build`，再在各应用里 `npm install`。
+应用通过 `"@qverse/lit-components": "file:../qverse-lit-components"` 引用本地包，**必须先**在 `qverse-lit-components` 里 `npm install` 并 `npm run build`，再在各应用里 `npm install`。
 
 按顺序在各目录执行：
 
 ```bash
-cd lit-compoent && npm install && npm run build
+cd qverse-lit-components && npm install && npm run build
 cd ../main-app && npm install
 cd ../sub-app-vue && npm install
-cd ../sub-app-vue2 && npm install
+cd ../sub-app-react && npm install
 ```
 
 > 根目录没有 `package.json`，不存在 `npm run install:all`。
@@ -210,14 +241,14 @@ cd ../sub-app-vue2 && npm install
 在**三个终端**分别启动（**先子后主**）：
 
 ```bash
-cd sub-app-vue && npm run dev    # 3001，vue-cli 首次编译约 1～2 分钟
-cd sub-app-vue2 && npm run dev   # 3002
-cd main-app && npm run dev       # 3000
+cd sub-app-vue && npm run dev     # 3001，vue-cli 首次编译约 1～2 分钟
+cd sub-app-react && npm run dev    # 3002，Vite
+cd main-app && npm run dev        # 3000
 ```
 
-仅运行 `main-app` 时子应用不会自动启动，嵌入页会连不上 3001/3002。请先等两个子应用终端出现 `App running at` / `webpack compiled successfully`，再启动 `main-app`。
+仅运行 `main-app` 时子应用不会自动启动，嵌入页会连不上 3001/3002。请先等两个子应用就绪（A：`App running at` / `webpack compiled successfully`；B：`VITE ... ready`），再启动 `main-app`。
 
-浏览器访问：`http://localhost:3000` → 导航进入「Vue 子应用 A / B」。
+浏览器访问：`http://localhost:3000` → 导航进入「Vue 子应用 A」「React 子应用 B」。
 
 主应用 Vite 端口占用时会自动递增（逻辑在 `main-app/scripts/`）。
 
@@ -227,32 +258,36 @@ cd main-app && npm run dev       # 3000
 
 | 主应用路径 | 子应用 | micro-app name | baseroute |
 |------------|--------|----------------|-----------|
-| `/vue/*` | sub-app-vue | `sub-app-vue` | `/vue` |
-| `/vue2/*` | sub-app-vue2 | `sub-app-vue2` | `/vue2` |
+| `/sub-app-1/*` | sub-app-vue | `sub-app-1` | `/sub-app-1` |
+| `/sub-app-2/*` | sub-app-react | `sub-app-2` | `/sub-app-2` |
 
-子应用路由使用 `createWebHistory(window.__MICRO_APP_BASE_ROUTE__ || '/')`，与上表 baseroute 一致。
+- 子应用 A：`createWebHistory(window.__MICRO_APP_BASE_ROUTE__ || '/')`
+- 子应用 B：`<BrowserRouter basename={window.__MICRO_APP_BASE_ROUTE__ || '/'}>`  
+
+与上表 baseroute 一致。
 
 ---
 
 ## 组件库与主题
 
-- **主应用、子应用**：各自引入 Element Plus 与 `@qverse/lit-components`；Vue 对 `lit-*` 配置 `isCustomElement`。
-- **Lit 主题**：优先读页面已有 `--el-*`；否则用包内 fallback。可选引入 `@qverse/lit-components/theme.css` 统一令牌。
+- **主应用、子应用 A**：Element Plus + `@qverse/lit-components`；Vue 对 `lit-*` 配置 `isCustomElement`。
+- **子应用 B（React）**：MUI + `@qverse/lit-components`；Lit 标签在 `lit-jsx.d.ts` 扩展 JSX；自定义事件用 `addEventListener`（如 `lit-click`、`lit-switch-view-click`）。
+- **Lit 主题**：优先读页面已有 `--el-*`；否则用包内 fallback。可选引入 `@qverse/lit-components/theme.css` 统一令牌（子应用 B 未强制引入，MUI 与 Lit 样式独立）。
 
 ---
 
 ## 生产构建
 
-在各项目目录内分别执行（`lit-compoent` 须最先 build）：
+在各项目目录内分别执行（`qverse-lit-components` 须最先 build）：
 
 ```bash
-cd lit-compoent && npm run build
+cd qverse-lit-components && npm run build
 cd main-app && npm run build
 cd sub-app-vue && npm run build
-cd sub-app-vue2 && npm run build
+cd sub-app-react && npm run build
 ```
 
-部署时需保证主应用能访问到构建后的子应用静态资源地址（与 `VITE_SUB_VUE_URL` 等环境变量一致）。
+部署时需保证主应用能访问到构建后的子应用静态资源地址（与 `VITE_SUB_APP_1_URL` 等环境变量一致）。
 
 ---
 
